@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>הצטרפות לקבוצה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1b17; --card:#16261f; --line:#24392f; --text:#eef5f1; --muted:#9db3a8;
+    --accent:#25d366; --accent-dark:#1aa851; --err:#ff6b6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Heebo',system-ui,sans-serif;background:var(--bg);color:var(--text);
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+       background-image:radial-gradient(circle at 80% 0%,rgba(37,211,102,.12),transparent 50%)}
+  .card{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);
+        border-radius:20px;padding:32px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(37,211,102,.12);
+         color:var(--accent);font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;margin-bottom:16px}
+  h1{font-size:26px;font-weight:800;line-height:1.3;margin-bottom:10px}
+  p.lead{color:var(--muted);line-height:1.7;margin-bottom:24px}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:10px}
+  .progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .35s}
+  .step-count{font-size:13px;color:var(--muted);margin-bottom:22px}
+  .q-title{font-size:20px;font-weight:700;line-height:1.45;margin-bottom:6px}
+  .q-hint{font-size:14px;color:var(--muted);margin-bottom:16px}
+  input[type=text],input[type=tel],input[type=email],textarea{
+    width:100%;background:var(--bg);border:1.5px solid var(--line);color:var(--text);
+    border-radius:12px;padding:14px;font:inherit;font-size:16px;outline:none;transition:border .2s}
+  textarea{min-height:120px;resize:vertical}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .options{display:grid;gap:10px}
+  .opt{display:flex;align-items:center;gap:12px;background:var(--bg);border:1.5px solid var(--line);
+       border-radius:12px;padding:14px;cursor:pointer;transition:all .2s}
+  .opt:hover{border-color:var(--muted)}
+  .opt input{accent-color:var(--accent);width:18px;height:18px}
+  .opt.selected{border-color:var(--accent);background:rgba(37,211,102,.08)}
+  .error{color:var(--err);font-size:14px;min-height:20px;margin-top:10px}
+  .nav{display:flex;gap:10px;margin-top:18px}
+  button{font:inherit;font-weight:700;font-size:16px;border:none;border-radius:12px;padding:14px 20px;cursor:pointer;transition:all .2s}
+  .btn-primary{flex:1;background:var(--accent);color:#06210f}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-primary:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--line)}
+  .btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+  .hidden{display:none!important}
+  .done{text-align:center}
+  .done .icon{font-size:54px;margin-bottom:12px}
+  .wa-btn{display:inline-block;margin-top:20px;background:var(--accent);color:#06210f;text-decoration:none;
+          font-weight:700;padding:14px 26px;border-radius:12px}
+  .hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- מסך פתיחה -->
+  <section id="intro">
+    <div class="badge">💬 קבוצת וואטסאפ</div>
+    <h1 id="introTitle"></h1>
+    <p class="lead" id="introText"></p>
+    <button class="btn-primary" style="width:100%" onclick="start()">בואו נתחיל</button>
+  </section>
+
+  <!-- השאלון -->
+  <section id="quiz" class="hidden">
+    <div class="progress"><span id="bar"></span></div>
+    <div class="step-count" id="stepCount"></div>
+    <div id="stepBody"></div>
+    <div class="error" id="error"></div>
+    <div class="nav">
+      <button class="btn-ghost" id="backBtn" onclick="back()">חזרה</button>
+      <button class="btn-primary" id="nextBtn" onclick="next()">המשך</button>
+    </div>
+    <input type="text" id="honey" class="hp" tabindex="-1" autocomplete="off">
+  </section>
+
+  <!-- מסך סיום -->
+  <section id="done" class="hidden done">
+    <div class="icon">✅</div>
+    <h1>התשובות נשלחו!</h1>
+    <p class="lead" id="doneText"></p>
+    <a id="waLink" class="wa-btn hidden" target="_blank" rel="noopener">כניסה לקבוצה</a>
+  </section>
+
+</div>
+
+<script>
+/* =====================================================================
+   ⚙️  הגדרות — כאן עורכים הכול
+   ===================================================================== */
+const CONFIG = {
+  // המייל שאליו יישלחו התשובות
+  email: "odan0.99939@gmail.com",
+
+  // טקסטים של מסך הפתיחה
+  introTitle: "רוצה להצטרף לקבוצה?",
+  introText:  "לפני ההצטרפות נשמח להכיר אותך קצת. מלא/י את השאלון הקצר, אנחנו נעבור על התשובות ונחזור אלייך.",
+
+  // טקסט מסך הסיום
+  doneText: "תודה! קיבלנו את התשובות שלך. אם תאושר/י, נשלח לך קישור לקבוצה בוואטסאפ.",
+
+  // קישור לקבוצה: השאר ריק ("") אם אתה מאשר ידנית.
+  // אם תמלא קישור — הוא יוצג מיד אחרי השליחה.
+  whatsappLink: "",
+
+  // כותרת המייל שתקבל
+  emailSubject: "בקשת הצטרפות חדשה לקבוצה"
+};
+
+/* =====================================================================
+   ❓  השאלות — החלף את הטקסטים בשאלות שלך
+   סוגים אפשריים:
+     type: "text"     → שורה אחת
+     type: "textarea" → תשובה ארוכה
+     type: "choice"   → בחירה אחת מרשימה (צריך options)
+   required: true/false → האם חובה לענות
+   ===================================================================== */
+const QUESTIONS = [
+  { q: "בן כמה את או אתה?",  hint: "", type: "text",     required: true },
+  { q: "שאלה 2 — כתוב כאן את השאלה",  hint: "", type: "textarea", required: true },
+  { q: "שאלה 3 — כתוב כאן את השאלה",  hint: "", type: "choice",   required: true,
+    options: ["אפשרות א", "אפשרות ב", "אפשרות ג"] },
+  { q: "שאלה 4 — כתוב כאן את השאלה",  hint: "", type: "text",     required: true },
+  { q: "שאלה 5 — כתוב כאן את השאלה",  hint: "", type: "textarea", required: true },
+  { q: "שאלה 6 — כתוב כאן את השאלה",  hint: "", type: "choice",   required: true,
+    options: ["כן", "לא"] },
+  { q: "שאלה 7 — כתוב כאן את השאלה",  hint: "", type: "text",     required: true },
+  { q: "שאלה 8 — כתוב כאן את השאלה",  hint: "", type: "textarea", required: true },
+  { q: "שאלה 9 — כתוב כאן את השאלה",  hint: "", type: "text",     required: true },
+  { q: "שאלה 10 — כתוב כאן את השאלה", hint: "", type: "textarea", required: false }
+];
+/* ===================================================================== */
+
+let step = 0;
+const answers = { name: "", phone: "" };
+const TOTAL = QUESTIONS.length + 1; // +1 = שלב פרטים אישיים
+const $ = id => document.getElementById(id);
+
+$("introTitle").textContent = CONFIG.introTitle;
+$("introText").textContent  = CONFIG.introText;
+$("doneText").textContent   = CONFIG.doneText;
+
+function start(){ $("intro").classList.add("hidden"); $("quiz").classList.remove("hidden"); render(); }
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  $("error").textContent = "";
+  $("bar").style.width = (step / TOTAL * 100) + "%";
+  $("stepCount").textContent = `שלב ${step+1} מתוך ${TOTAL}`;
+  $("backBtn").classList.toggle("hidden", step === 0);
+  $("nextBtn").textContent = step === TOTAL-1 ? "שליחה" : "המשך";
+  const body = $("stepBody");
+
+  if (step === 0){
+    body.innerHTML = `
+      <div class="q-title">קודם כל, איך קוראים לך?</div>
+      <div class="q-hint">כדי שנוכל לחזור אלייך</div>
+      <div class="field"><label>שם מלא</label><input type="text" id="f_name" value="${esc(answers.name)}"></div>
+      <div class="field"><label>מספר טלפון (וואטסאפ)</label><input type="tel" id="f_phone" dir="ltr" value="${esc(answers.phone)}" placeholder="05X-XXXXXXX"></div>`;
+    $("f_name").focus();
+    return;
+  }
+
+  const i = step - 1, Q = QUESTIONS[i], val = answers["q"+i] || "";
+  let html = `<div class="q-title">${esc(Q.q)}</div>` + (Q.hint ? `<div class="q-hint">${esc(Q.hint)}</div>` : `<div style="height:10px"></div>`);
+  if (Q.type === "choice"){
+    html += `<div class="options">` + Q.options.map(o =>
+      `<label class="opt ${o===val?'selected':''}"><input type="radio" name="opt" value="${esc(o)}" ${o===val?'checked':''}> ${esc(o)}</label>`
+    ).join("") + `</div>`;
+  } else if (Q.type === "textarea"){
+    html += `<textarea id="f_ans">${esc(val)}</textarea>`;
+  } else {
+    html += `<input type="text" id="f_ans" value="${esc(val)}">`;
+  }
+  body.innerHTML = html;
+  body.querySelectorAll(".opt input").forEach(r => r.addEventListener("change", () => {
+    body.querySelectorAll(".opt").forEach(l => l.classList.remove("selected"));
+    r.parentElement.classList.add("selected");
+  }));
+  const f = $("f_ans"); if (f) f.focus();
+}
+
+function save(){
+  if (step === 0){
+    answers.name  = $("f_name").value.trim();
+    answers.phone = $("f_phone").value.trim();
+    if (!answers.name)  return "נא למלא שם";
+    if (!/^[0-9+\-\s]{9,15}$/.test(answers.phone)) return "נא למלא מספר טלפון תקין";
+    return "";
+  }
+  const i = step - 1, Q = QUESTIONS[i];
+  let v = "";
+  if (Q.type === "choice"){ const c = document.querySelector('input[name=opt]:checked'); v = c ? c.value : ""; }
+  else v = $("f_ans").value.trim();
+  answers["q"+i] = v;
+  if (Q.required && !v) return "זו שאלת חובה 🙂";
+  return "";
+}
+
+function back(){ save(); if (step > 0){ step--; render(); } }
+
+function next(){
+  const err = save();
+  if (err){ $("error").textContent = err; return; }
+  if (step < TOTAL-1){ step++; render(); } else submit();
+}
+
+async function submit(){
+  if ($("honey").value) return; // הגנה מבוטים
+  const btn = $("nextBtn");
+  btn.disabled = true; btn.textContent = "שולח...";
+
+  const data = {
+    _subject: CONFIG.emailSubject + " — " + answers.name,
+    _template: "table",
+    _captcha: "false",
+    "שם": answers.name,
+    "טלפון": answers.phone
+  };
+  QUESTIONS.forEach((Q, i) => { data[`${i+1}. ${Q.q}`] = answers["q"+i] || "—"; });
+
+  try{
+    const res = await fetch("https://formsubmit.co/ajax/" + CONFIG.email, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(data)
+    });
+    const raw = await res.text();
+    let json = {};
+    try { json = JSON.parse(raw); } catch(_) { json = { message: raw.slice(0, 200) }; }
+    if (!res.ok || json.success === "false" || json.success === false)
+      throw new Error("[" + res.status + "] " + (json.message || "no message"));
+    $("quiz").classList.add("hidden");
+    $("done").classList.remove("hidden");
+    if (CONFIG.whatsappLink){ const a = $("waLink"); a.href = CONFIG.whatsappLink; a.classList.remove("hidden"); }
+  }catch(e){
+    $("error").textContent = "משהו השתבש בשליחה, נסו שוב בעוד רגע. (" + (e && e.message ? e.message : e) + ")";
+    btn.disabled = false; btn.textContent = "שליחה";
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !$("quiz").classList.contains("hidden") && e.target.tagName !== "TEXTAREA"){ e.preventDefault(); next(); }
+});
+</script>
+</body>
+</html>
